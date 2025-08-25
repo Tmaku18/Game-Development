@@ -1,0 +1,148 @@
+<script>
+  var INTERVAL = 50;
+  var DEBUG = false;
+  var canvas; // The canvas shown on the page
+  var ctx; // The context, used to access the canvas
+
+  var SpriteRow = 0; // Row of the red_square sprite
+  var SpriteCol = 0; // Col of the red_square sprite
+  var MaxSpriteRow = 8; // How many rows of images for red_square
+  var MaxSpriteCol = 8; // How many columns of images for red_square
+
+  // red_square sprite position and size
+  var SpriteX = 100; // Position of red_square sprite on the canvas
+  var SpriteY = 100;
+  var SpriteWidth = 32; // Width of each subimage (sprite)
+  var SpriteHeight = 32; // Height of each subimage (sprite)
+
+  // blue_square sprite position and size
+  var GsuX = 200; // Initial position of the second sprite (blue_square)
+  var GsuY = 200;
+  var GsuWidth = 32; // Width of the second sprite
+  var GsuHeight = 32; // Height of the second sprite
+
+  var canvasWidth = 800; // Set your canvas width
+  var canvasHeight = 600; // Set your canvas height
+
+  var SpriteImage = new Image(); // red_square sprite sheet
+  SpriteImage.src = "red_square.png"; // Change to red_square.png
+
+  var GsuImage = new Image(); // Second sprite (blue_square)
+  GsuImage.src = "blue_square.png"; // Change to blue_square.png
+
+  // Set up the canvas and context
+  window.onload = function () {
+    canvas = document.getElementById('theCanvas');
+    ctx = canvas.getContext('2d');
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    white(); // Start with white background
+    drawSprites();
+  };
+
+  // Function to erase both sprites
+  function eraseSprites() {
+    ctx.clearRect(SpriteX, SpriteY, SpriteWidth, SpriteHeight); // Erase red_square
+    ctx.clearRect(GsuX, GsuY, GsuWidth, GsuHeight); // Erase blue_square
+  }
+
+  // Function to draw both sprites
+  function drawSprites() {
+    // Draw red_square sprite
+    ctx.drawImage(SpriteImage, SpriteCol * SpriteWidth, SpriteRow * SpriteHeight, SpriteWidth, SpriteHeight, SpriteX, SpriteY, SpriteWidth, SpriteHeight);
+    // Draw blue_square sprite
+    ctx.drawImage(GsuImage, 0, 0, GsuWidth, GsuHeight, GsuX, GsuY, GsuWidth, GsuHeight);
+  }
+
+  // Add event listener for keypresses to move both sprites and check for collision
+  window.addEventListener('keydown', function (event) {
+    // Erase the current position of both sprites before moving
+    eraseSprites();
+
+    // red_square movement (arrow keys)
+    switch (event.key) {
+      case 'ArrowLeft':
+        SpriteX -= 10; // Move red_square left
+        if (SpriteX < 0) SpriteX = 0; // Prevent moving off the left edge
+        break;
+      case 'ArrowRight':
+        SpriteX += 10; // Move red_square right
+        if (SpriteX + SpriteWidth > canvasWidth) SpriteX = canvasWidth - SpriteWidth; // Prevent moving off the right edge
+        break;
+      case 'ArrowUp':
+        SpriteY -= 10; // Move red_square up
+        if (SpriteY < 0) SpriteY = 0; // Prevent moving off the top edge
+        break;
+      case 'ArrowDown':
+        SpriteY += 10; // Move red_square down
+        if (SpriteY + SpriteHeight > canvasHeight) SpriteY = canvasHeight - SpriteHeight; // Prevent moving off the bottom edge
+        break;
+    }
+
+    // blue_square movement (w/a/s/d keys)
+    switch (event.key) {
+      case 'a': // Move blue_square left
+        GsuX -= 10;
+        if (GsuX < 0) GsuX = 0;
+        break;
+      case 'd': // Move blue_square right
+        GsuX += 10;
+        if (GsuX + GsuWidth > canvasWidth) GsuX = canvasWidth - GsuWidth;
+        break;
+      case 'w': // Move blue_square up
+        GsuY -= 10;
+        if (GsuY < 0) GsuY = 0;
+        break;
+      case 's': // Move blue_square down
+        GsuY += 10;
+        if (GsuY + GsuHeight > canvasHeight) GsuY = canvasHeight - GsuHeight;
+        break;
+    }
+
+    // Redraw both sprites at their new positions
+    drawSprites();
+
+    // Check for collision between the sprites and update background color
+    checkCollision();
+  });
+
+  // Function to check for collision between red_square and blue_square
+  function checkCollision() {
+    if (
+      SpriteX < GsuX + GsuWidth &&
+      SpriteX + SpriteWidth > GsuX &&
+      SpriteY < GsuY + GsuHeight &&
+      SpriteY + SpriteHeight > GsuY
+    ) {
+      // If sprites collide, change background to red
+      red();
+    } else {
+      // If sprites do not collide, change background to green
+      green();
+    }
+  }
+
+  // Functions to change background color (from background.html)
+  function red() {
+    document.bgColor = "#f04040";
+  }
+
+  function green() {
+    document.bgColor = "#0f6000";
+  }
+
+  function white() {
+    document.bgColor = "#f0f0f0";
+  }
+
+  // Function to be called at intervals (if necessary)
+  function Tick() {
+  }
+
+  // Set up the interval to call Tick() every 50ms (if necessary)
+  var myInterval = self.setInterval(Tick, INTERVAL);
+</script>
+
+<!-- Add a canvas element to the page -->
+<canvas id="theCanvas"></canvas>
+

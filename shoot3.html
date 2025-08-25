@@ -1,0 +1,193 @@
+<script>
+  var INTERVAL = 50;
+  var canvas;
+  var ctx;
+
+  // Player sprites (Player1 and Player2)
+  var player1X = 100, player1Y = 100;
+  var player2X = 200, player2Y = 200;
+  var playerWidth = 32, playerHeight = 32;
+
+  // Player points
+  var player1Score = 0;
+  var player2Score = 0;
+
+  // Collectable items (balloons)
+  var balloonImage = new Image();
+  balloonImage.src = 'balloons.png';
+
+  var balloons = [];
+  var numBalloons = 13; // Total of 13 balloons
+  var balloonWidth = 32, balloonHeight = 32;
+
+  // Load player sprites
+  var player1Image = new Image();
+  player1Image.src = 'red_square.png';
+
+  var player2Image = new Image();
+  player2Image.src = 'blue_square.png';
+
+  // Set up canvas
+  window.onload = function() {
+    canvas = document.getElementById('theCanvas');
+    ctx = canvas.getContext('2d');
+    canvas.width = 800;
+    canvas.height = 600;
+
+    // Initialize balloons at random positions
+    for (var i = 0; i < numBalloons; i++) {
+      var x = Math.floor(Math.random() * (canvas.width - balloonWidth));
+      var y = Math.floor(Math.random() * (canvas.height - balloonHeight));
+      balloons.push({ x: x, y: y, collected: false });
+    }
+
+    drawSprites();
+    updateScores();
+
+    // Automatically fire every 2 seconds
+    setInterval(automaticShoot, 2000);
+  };
+
+  // Draw player sprites and balloons
+  function drawSprites() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw player1 and player2
+    ctx.drawImage(player1Image, player1X, player1Y, playerWidth, playerHeight);
+    ctx.drawImage(player2Image, player2X, player2Y, playerWidth, playerHeight);
+
+    // Draw balloons
+    balloons.forEach(function(balloon) {
+      if (!balloon.collected) {
+        ctx.drawImage(balloonImage, balloon.x, balloon.y, balloonWidth, balloonHeight);
+      }
+    });
+  }
+
+  // Update player scores
+  function updateScores() {
+    document.getElementById('player1Score').innerText = "Player 1 Score: " + player1Score;
+    document.getElementById('player2Score').innerText = "Player 2 Score: " + player2Score;
+  }
+
+  // Collision detection
+  function checkCollision(x1, y1, w1, h1, x2, y2, w2, h2) {
+    return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
+  }
+
+  // Find the closest balloon to a player within a certain range
+  function findClosestBalloon(playerX, playerY, maxRange) {
+    let closestBalloon = null;
+    let minDistance = Infinity;
+
+    balloons.forEach(function(balloon) {
+      if (!balloon.collected) {
+        // Calculate the distance between player and balloon
+        let distance = Math.sqrt(
+          Math.pow(balloon.x + balloonWidth / 2 - (playerX + playerWidth / 2), 2) +
+          Math.pow(balloon.y + balloonHeight / 2 - (playerY + playerHeight / 2), 2)
+        );
+
+        // If it's the closest balloon within range, update the closest balloon
+        if (distance < minDistance && distance <= maxRange) {
+          minDistance = distance;
+          closestBalloon = balloon;
+        }
+      }
+    });
+
+    return closestBalloon;
+  }
+
+  // Shoot a laser from a player to the closest balloon
+  function shootLaser(playerX, playerY, closestBalloon) {
+    if (closestBalloon) {
+      // Draw the laser line
+      ctx.beginPath();
+      ctx.moveTo(playerX + playerWidth / 2, playerY + playerHeight / 2);
+      ctx.lineTo(closestBalloon.x + balloonWidth / 2, closestBalloon.y + balloonHeight / 2);
+      ctx.strokeStyle = 'red'; // Laser color
+      ctx.lineWidth = 2; // Laser thickness
+      ctx.stroke();
+    }
+  }
+
+  // Automatically shoot at the closest balloon for each player within a range of 100 pixels
+  function automaticShoot() {
+    drawSprites(); // First draw sprites
+
+    // Find closest balloon for player 1 within a range of 100 pixels
+    let closestBalloonPlayer1 = findClosestBalloon(player1X, player1Y, 100);
+    if (closestBalloonPlayer1) {
+      player1Score += 10; // Player 1 gets points for shooting
+      shootLaser(player1X, player1Y, closestBalloonPlayer1);
+      closestBalloonPlayer1.collected = true; // Mark as collected
+    }
+
+    // Find closest balloon for player 2 within a range of 100 pixels
+    let closestBalloonPlayer2 = findClosestBalloon(player2X, player2Y, 100);
+    if (closestBalloonPlayer2) {
+      player2Score += 10; // Player 2 gets points for shooting
+      shootLaser(player2X, player2Y, closestBalloonPlayer2);
+      closestBalloonPlayer2.collected = true; // Mark as collected
+    }
+
+    // Update the game state
+    updateScores();
+  }
+
+  // Add key event listener for movement
+  window.addEventListener('keydown', function(event) {
+    switch (event.key) {
+      // Player 1 (arrow keys)
+      case 'ArrowLeft':
+        player1X -= 10;
+        if (player1X < 0) player1X = 0;
+        break;
+      case 'ArrowRight':
+        player1X += 10;
+        if (player1X + playerWidth > canvas.width) player1X = canvas.width - playerWidth;
+        break;
+      case 'ArrowUp':
+        player1Y -= 10;
+        if (player1Y < 0) player1Y = 0;
+        break;
+      case 'ArrowDown':
+        player1Y += 10;
+        if (player1Y + playerHeight > canvas.height) player1Y = canvas.height - playerHeight;
+        break;
+
+      // Player 2 (w/a/s/d keys)
+      case 'a':
+        player2X -= 10;
+        if (player2X < 0) player2X = 0;
+        break;
+      case 'd':
+        player2X += 10;
+        if (player2X + playerWidth > canvas.width) player2X = canvas.width - playerWidth;
+        break;
+      case 'w':
+        player2Y -= 10;
+        if (player2Y < 0) player2Y = 0;
+        break;
+      case 's':
+        player2Y += 10;
+        if (player2Y + playerHeight > canvas.height) player2Y = canvas.height - playerHeight;
+        break;
+    }
+
+    // Update the game state
+    drawSprites();
+  });
+
+</script>
+
+<!-- Canvas element -->
+<canvas id="theCanvas"></canvas>
+
+<!-- Display scores -->
+<div>
+  <p id="player1Score">Player 1 Score: 0</p>
+  <p id="player2Score">Player 2 Score: 0</p>
+</div>
+

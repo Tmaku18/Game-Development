@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="content-type" content="text/html; charset=ISO-8859-1">
+<title>Sound Memory Game with Box Clicks</title>
+
+<script type="application/javascript">
+// <![CDATA[
+var DEBUG = false;
+
+var theCanvas;
+var theContext;
+var MAXWIDTH = 640;
+var MAXHEIGHT = 480;
+var centerX = Math.floor(MAXWIDTH / 2);
+var centerY = Math.floor(MAXHEIGHT / 2);
+
+var mouseX = 0;
+var mouseY = 0;
+var Xoffset = 0;
+var Yoffset = 0;
+
+var sounds = [];
+var sequence = [];
+var userSequence = [];
+var sequenceIndex = 0;
+var playingSequence = false;
+
+function showEverything() {
+  theCanvas = document.getElementById("theCanvas");
+  theContext = theCanvas.getContext("2d");
+
+  sounds = [
+    document.getElementById('audio1'),  // Green box
+    document.getElementById('audio2'),  // White box
+    document.getElementById('audio3'),  // Red box
+    document.getElementById('audio4')   // Blue box
+  ];
+
+  setUpListeners();
+  calibrate();
+
+  // Draw rectangles
+  theContext.fillStyle = "#00ff00"; // Green
+  theContext.fillRect(0, 0, centerX, centerY);
+  theContext.fillStyle = "#ffffff"; // White
+  theContext.fillRect(0, centerY, centerX, MAXHEIGHT);
+  theContext.fillStyle = "#ff0000"; // Red
+  theContext.fillRect(centerX, 0, MAXWIDTH, centerY);
+  theContext.fillStyle = "#0000ff"; // Blue
+  theContext.fillRect(centerX, centerY, MAXWIDTH, MAXHEIGHT);
+
+  document.getElementById("theCanvas").focus();
+}
+
+function changeBackground(color) {
+  document.bgColor = color;
+}
+
+// Generate a random sequence
+function generateSequence(length) {
+  sequence = [];
+  for (let i = 0; i < length; i++) {
+    sequence.push(Math.floor(Math.random() * 4));
+  }
+}
+
+function playSequence() {
+  let i = 0;
+  playingSequence = true;
+  const interval = setInterval(() => {
+    sounds[sequence[i]].play();
+    i++;
+    if (i >= sequence.length) {
+      clearInterval(interval);
+      playingSequence = false;
+      userSequence = [];
+      sequenceIndex = 0;
+    }
+  }, 1000);
+}
+
+// Start button logic
+function startButton() {
+  document.getElementById("status").innerText = "";
+  generateSequence(4);  // Create a random sequence of 4 sounds
+  playSequence();
+}
+
+// Box click event
+function mouseDownEvent() {
+  if (playingSequence) return; // Prevent clicks during sequence playback
+
+  let clickedBox;
+  if ((mouseX > 0) && (mouseX < centerX) && (mouseY > 0) && (mouseY < centerY)) {
+    clickedBox = 0;  // Green box
+    changeBackground("#00ff00");
+  } else if ((mouseX > 0) && (mouseX < centerX) && (mouseY > centerY) && (mouseY < MAXHEIGHT)) {
+    clickedBox = 1;  // White box
+    changeBackground("#ffffff");
+  } else if ((mouseX >= centerX) && (mouseX < MAXWIDTH) && (mouseY > 0) && (mouseY < centerY)) {
+    clickedBox = 2;  // Red box
+    changeBackground("#ff0000");
+  } else if ((mouseX >= centerX) && (mouseX < MAXWIDTH) && (mouseY >= centerY) && (mouseY < MAXHEIGHT)) {
+    clickedBox = 3;  // Blue box
+    changeBackground("#0000ff");
+  }
+
+  if (clickedBox !== undefined) {
+    sounds[clickedBox].play();
+    userSequence.push(clickedBox);
+    validateUserInput();
+  }
+}
+
+// Validate user input against the sequence
+function validateUserInput() {
+  if (userSequence[userSequence.length - 1] !== sequence[userSequence.length - 1]) {
+    document.getElementById("status").innerText = "Wrong!";
+    userSequence = [];
+    return;
+  }
+
+  if (userSequence.length === sequence.length) {
+    document.getElementById("status").innerText = "You win!";
+  }
+}
+
+function setUpListeners() {
+  document.addEventListener('mousemove', function(evt) {
+    mouseX = evt.clientX + Xoffset;
+    mouseY = evt.clientY + Yoffset;
+  }, false);
+
+  document.addEventListener('mousedown', mouseDownEvent, false);
+}
+
+function calibrate() {
+  var obj = theCanvas;
+  var top = 0;
+  var left = 0;
+  while (obj && obj.tagName != 'BODY') {
+    top += obj.offsetTop;
+    left += obj.offsetLeft;
+    obj = obj.offsetParent;
+  }
+  Xoffset = -left + window.pageXOffset;
+  Yoffset = -top + window.pageYOffset;
+}
+
+//]]>
+</script>
+</head>
+<body onload="showEverything()" bgcolor="#0f0000" text="#ffffff">
+
+<center>
+  Sound Memory Game with Box Clicks
+  <br>
+  <canvas id="theCanvas" tabindex="1" width="640" height="480"></canvas>
+  <br>
+  <button type="button" onclick="startButton(); return false">Start</button>
+  <p id="status"></p>
+  
+  <!-- Sound files -->
+  <audio id="audio1" src="bang.wav" preload="auto"></audio>   <!-- Green box sound -->
+  <audio id="audio2" src="pow.wav" preload="auto"></audio>    <!-- White box sound -->
+  <audio id="audio3" src="ding.wav" preload="auto"></audio>   <!-- Red box sound -->
+  <audio id="audio4" src="woo.wav" preload="auto"></audio>    <!-- Blue box sound -->
+</center>
+
+</body>
+</html>
+
+

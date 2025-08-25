@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="ISO-8859-1">
+<title>Movement with Enemies and Shooting</title>
+<script type="application/javascript">
+// <![CDATA[
+var INTERVAL = 20;
+var canvas;
+var ctx;
+
+// Player variables
+var myX = 100;
+var myY = 300;
+var moveAmount = 8;
+var SpriteWidth = 32;
+var SpriteHeight = 32;
+
+// Boulder variables
+var boulders = [];
+var MAX_BOULDERS = 10;
+var boulderSpeed = 5;
+var boulderImage = new Image();
+boulderImage.src = "rolling.png";
+
+// Projectile variables
+var projectiles = [];
+var MAX_PROJECTILES = 10;
+var projectileSpeed = 10;
+var bulletImage = new Image();
+bulletImage.src = "bullet.png";
+
+// Sprites
+var SpriteImage = new Image();
+SpriteImage.src = "spaceship.png";
+
+// Set up canvas
+function loadComplete() {
+    canvas = document.getElementById("theCanvas");
+    ctx = canvas.getContext("2d");
+    setInterval(Tick, INTERVAL);
+}
+
+// Function to spawn boulders
+function spawnBoulder() {
+    if (boulders.length < MAX_BOULDERS) {
+        boulders.push({
+            x: Math.random() * (canvas.width - SpriteWidth),
+            y: 0
+        });
+    }
+}
+
+// Function to shoot a projectile
+function shootProjectile() {
+    if (projectiles.length < MAX_PROJECTILES) {
+        projectiles.push({
+            x: myX + SpriteWidth / 2 - 8,
+            y: myY
+        });
+    }
+}
+
+// Check for collisions
+function checkCollision(obj1, obj2) {
+    return (
+        obj1.x < obj2.x + SpriteWidth &&
+        obj1.x + SpriteWidth > obj2.x &&
+        obj1.y < obj2.y + SpriteHeight &&
+        obj1.y + SpriteHeight > obj2.y
+    );
+}
+
+// Tick function
+function Tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw player
+    ctx.drawImage(SpriteImage, myX, myY, SpriteWidth, SpriteHeight);
+
+    // Handle boulders
+    boulders.forEach((boulder, index) => {
+        boulder.y += boulderSpeed;
+
+        // Check collision with player
+        if (checkCollision(boulder, { x: myX, y: myY, width: SpriteWidth, height: SpriteHeight })) {
+            console.log("Collision with player!");
+            boulders.splice(index, 1);
+        }
+
+        // Remove boulders that move off-screen
+        if (boulder.y > canvas.height) {
+            boulders.splice(index, 1);
+        }
+
+        // Draw boulder
+        ctx.drawImage(boulderImage, boulder.x, boulder.y, SpriteWidth, SpriteHeight);
+    });
+
+    // Handle projectiles
+    projectiles.forEach((projectile, index) => {
+        projectile.y -= projectileSpeed;
+
+        // Check collision with boulders
+        boulders.forEach((boulder, bIndex) => {
+            if (checkCollision(projectile, boulder)) {
+                console.log("Boulder destroyed!");
+                boulders.splice(bIndex, 1);
+                projectiles.splice(index, 1);
+            }
+        });
+
+        // Remove projectiles that move off-screen
+        if (projectile.y < 0) {
+            projectiles.splice(index, 1);
+        }
+
+        // Draw projectile
+        ctx.drawImage(bulletImage, projectile.x, projectile.y, 16, 16);
+    });
+
+    // Spawn boulders at intervals
+    if (Math.random() < 0.05) {
+        spawnBoulder();
+    }
+}
+
+// Handle key presses
+function whenKeyPressed(event) {
+    var key = event.key;
+
+    switch (key) {
+        case "ArrowUp":
+            myY = Math.max(0, myY - moveAmount);
+            break;
+        case "ArrowDown":
+            myY = Math.min(canvas.height - SpriteHeight, myY + moveAmount);
+            break;
+        case "ArrowLeft":
+            myX = Math.max(0, myX - moveAmount);
+            break;
+        case "ArrowRight":
+            myX = Math.min(canvas.width - SpriteWidth, myX + moveAmount);
+            break;
+        case " ": // Spacebar
+            shootProjectile();
+            break;
+    }
+}
+
+// Event listener for key presses
+document.addEventListener("keydown", whenKeyPressed);
+
+// ]]>
+</script>
+</head>
+<body onload="loadComplete()" bgcolor="#000000" text="#ffffff">
+    <canvas id="theCanvas" tabindex="1" width="640" height="480"></canvas>
+    <h2>Use Arrow Keys to Move, Spacebar to Shoot</h2>
+</body>
+</html>
+
+
